@@ -1,0 +1,16 @@
+yourdomain.com {
+    # Serve the static game client
+    root * /srv/blockcraft
+    file_server
+
+    # WebSocket + health check go to the Node server
+    handle /ws {
+        reverse_proxy localhost:8080
+    }
+
+    handle /health {
+        reverse_proxy localhost:8080
+    }
+
+    encode gzip zstd
+}

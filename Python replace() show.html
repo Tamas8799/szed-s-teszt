@@ -1,0 +1,685 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Python replace() show</title>
+<style>
+  /* Layout: full-bleed cinematic stage, scene-based show (intro -> scan -> matches -> swap -> confetti finale -> recap), progress rail at top, scene captions beneath the stage */
+  :root {
+    --bg: #0d1013;
+    --bg2: #12161b;
+    --surface: #171c22;
+    --ink: #f3f1ea;
+    --muted: #9aa3ad;
+    --accent: #58e3a0;
+    --accent2: #ffd479;
+    --warn: #ff8a5c;
+    --rule: #262c33;
+    --glow: #58e3a055;
+    color-scheme: dark;
+  }
+  /* This page commits to one cinematic dark world on purpose (editorial treatment), matching a stage/spotlight concept */
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(ellipse 900px 500px at 50% -10%, #1c3327aa, transparent 60%),
+      radial-gradient(ellipse 700px 400px at 90% 100%, #3a2a1a66, transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, system-ui, sans-serif;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px;
+    overflow-x: hidden;
+  }
+
+  .wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+  .kicker {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  h1 {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-size: clamp(26px, 5vw, 40px);
+    margin: 0;
+    text-wrap: balance;
+    background: linear-gradient(90deg, var(--ink), var(--accent) 120%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+
+  /* progress rail */
+  .rail {
+    display: flex;
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .rail i {
+    flex: 1;
+    height: 4px;
+    border-radius: 3px;
+    background: var(--rule);
+    overflow: hidden;
+    position: relative;
+  }
+  .rail i b {
+    position: absolute; inset: 0;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .rail i.done b { transform: scaleX(1); }
+  .rail i.active b { transform: scaleX(1); transition: transform 2.6s linear; }
+
+  .scene-label {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    min-height: 1.2em;
+  }
+  .scene-label b { color: var(--accent2); }
+
+  .stagecard {
+    position: relative;
+    background: linear-gradient(180deg, var(--surface), var(--bg2));
+    border: 1px solid var(--rule);
+    border-radius: 18px;
+    padding: clamp(18px, 4vw, 34px);
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+    overflow: hidden;
+    box-shadow: 0 30px 60px -30px #000a, inset 0 1px 0 #ffffff0d;
+  }
+  .spotlight {
+    position: absolute;
+    inset: -40% -10% auto -10%;
+    height: 70%;
+    background: radial-gradient(ellipse at 50% 0%, var(--glow), transparent 65%);
+    pointer-events: none;
+    opacity: 0.8;
+  }
+
+  /* intro scene */
+  .scene { display: none; flex-direction: column; gap: 20px; align-items: center; text-align: center; animation: fadein 0.5s ease; }
+  .scene.show { display: flex; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .bigcode {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: clamp(14px, 3.4vw, 19px);
+    background: #0a0d10;
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: #cfe8d9;
+    text-align: left;
+    width: 100%;
+    max-width: 480px;
+  }
+  .bigcode .c1 { color: #8fd3ff; }
+  .bigcode .c2 { color: var(--accent2); }
+  .bigcode .c3 { color: var(--warn); font-weight: 700; }
+  .bigcode .c4 { color: var(--accent); font-weight: 700; }
+
+  .intro-visual {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(20px, 6vw, 30px);
+  }
+  .intro-visual .box {
+    background: var(--bg2);
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    padding: 10px 18px;
+  }
+  .intro-visual .arrow { color: var(--accent); font-size: 26px; }
+
+  .cta-start {
+    font-family: 'Inter', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    background: var(--accent);
+    color: #04140c;
+    border: none;
+    padding: 14px 30px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 10px 30px -8px var(--glow);
+    transition: transform 0.15s ease;
+  }
+  .cta-start:hover { transform: translateY(-2px); }
+  .cta-start:active { transform: scale(0.97); }
+
+  /* scan / match / swap scene */
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 4px;
+    position: relative;
+    z-index: 1;
+  }
+  .ch {
+    font-family: 'JetBrains Mono', Consolas, monospace;
+    font-size: clamp(20px, 5.4vw, 30px);
+    width: 1.15em;
+    height: 1.4em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: transparent;
+    position: relative;
+    transition: background 0.35s ease, color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease;
+  }
+  .ch.scanning {
+    background: #232a32;
+    box-shadow: 0 0 0 1px #3a4350;
+  }
+  .ch.miss {
+    color: var(--muted);
+  }
+  .ch.hit {
+    background: #3a2317;
+    color: var(--warn);
+    transform: scale(1.22) rotate(-4deg);
+    box-shadow: 0 0 28px -4px var(--warn);
+  }
+  .ch.swapped {
+    background: #12301f;
+    color: var(--accent);
+    transform: scale(1.22) rotate(4deg);
+    box-shadow: 0 0 28px -4px var(--accent);
+  }
+  .ch.settle {
+    transform: none;
+  }
+  .cursor {
+    position: absolute;
+    bottom: -14px;
+    left: 0;
+    font-size: 11px;
+    color: var(--accent2);
+    opacity: 0;
+    transition: left 0.18s linear, opacity 0.2s ease;
+    white-space: nowrap;
+  }
+  .cursor.on { opacity: 1; }
+
+  .spark {
+    position: absolute;
+    font-size: 20px;
+    pointer-events: none;
+    animation: pop 0.9s ease forwards;
+  }
+  @keyframes pop {
+    0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+    60% { transform: translate(-50%, -140%) scale(1.3) rotate(25deg); opacity: 1; }
+    100% { transform: translate(-50%, -220%) scale(0.6) rotate(45deg); opacity: 0; }
+  }
+
+  .confetti-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .confetto {
+    position: absolute;
+    top: -20px;
+    width: 8px;
+    height: 14px;
+    border-radius: 2px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(420px) rotate(540deg); opacity: 0.15; }
+  }
+
+  .caption {
+    text-align: center;
+    font-size: clamp(14px, 3.2vw, 17px);
+    color: var(--ink);
+    min-height: 1.6em;
+    position: relative;
+    z-index: 1;
+  }
+  .caption strong { color: var(--accent2); }
+  .caption .hl { color: var(--accent); font-weight: 700; }
+
+  .counter-row {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+    position: relative;
+    z-index: 1;
+  }
+  .counter-row b { color: var(--accent2); font-size: 16px; }
+
+  .result-banner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+    position: relative;
+    z-index: 1;
+  }
+  .result-banner.show { opacity: 1; transform: none; }
+  .result-banner .tag {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .result-banner .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(18px, 4.4vw, 26px);
+    color: var(--accent);
+    background: #0f2a1c;
+    border: 1px solid #1d4a32;
+    border-radius: 12px;
+    padding: 12px 24px;
+    box-shadow: 0 0 40px -10px var(--glow);
+  }
+
+  /* recap scene */
+  .recap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+    width: 100%;
+  }
+  .recap-card {
+    background: var(--bg2);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .recap-card .num {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    color: var(--accent);
+  }
+  .recap-card .lbl {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 1;
+  }
+  button.ctrl {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--rule);
+    background: var(--bg2);
+    color: var(--ink);
+    padding: 10px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.1s ease;
+  }
+  button.ctrl.primary { background: var(--accent); color: #04140c; border-color: var(--accent); }
+  button.ctrl:hover { transform: translateY(-1px); }
+  button.ctrl:active { transform: scale(0.97); }
+  button.ctrl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.ctrl:disabled { opacity: 0.45; cursor: default; }
+
+  .note {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .note b { color: var(--ink); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ch, .result-banner, .rail i b, .spark, .confetto { transition: none; animation: none; }
+  }
+</style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+
+<div class="wrap">
+  <header>
+    <span class="kicker">Python · String Methods</span>
+    <h1>A replace() metódus színfalak mögött</h1>
+    <p class="sub">Egy teljes kis bemutató: keresés, találat, csere — élőben animálva</p>
+  </header>
+
+  <div class="rail" id="rail">
+    <i data-s="0"><b></b></i>
+    <i data-s="1"><b></b></i>
+    <i data-s="2"><b></b></i>
+    <i data-s="3"><b></b></i>
+    <i data-s="4"><b></b></i>
+  </div>
+  <div class="scene-label" id="sceneLabel">Jelenet 1 / 5 — <b>Bevezető</b></div>
+
+  <div class="stagecard">
+    <div class="spotlight"></div>
+    <div class="confetti-layer" id="confetti"></div>
+
+    <!-- SCENE 0: intro -->
+    <section class="scene show" data-scene="0">
+      <div class="bigcode">a = <span class="c2">"Hello, World!"</span>
+print(a.<span class="c1">replace</span>(<span class="c3">"H"</span>, <span class="c4">"J"</span>))</div>
+      <div class="intro-visual">
+        <div class="box">"Hello, World!"</div>
+        <div class="arrow">→</div>
+        <div class="box">?</div>
+      </div>
+      <p class="caption">Mi történik pontosan, amikor meghívjuk a <strong>replace()</strong>-t? Nézzük végig karakterről karakterre.</p>
+      <button class="cta-start" id="startBtn">▶ Show indítása</button>
+    </section>
+
+    <!-- SCENE 1: scanning -->
+    <section class="scene" data-scene="1">
+      <div class="stage" id="stageScan"></div>
+      <p class="caption" id="captionScan">Előkészülünk a pásztázásra...</p>
+    </section>
+
+    <!-- SCENE 2: matches found -->
+    <section class="scene" data-scene="2">
+      <div class="stage" id="stageMatch"></div>
+      <div class="counter-row">
+        <span>Vizsgált karakterek: <b id="scanCount">0</b> / 13</span>
+        <span>Találatok: <b id="hitCount">0</b></span>
+      </div>
+      <p class="caption" id="captionMatch">Keressük a <strong>"H"</strong> karaktert...</p>
+    </section>
+
+    <!-- SCENE 3: swap with sparks -->
+    <section class="scene" data-scene="3">
+      <div class="stage" id="stageSwap"></div>
+      <p class="caption" id="captionSwap">Csere folyamatban...</p>
+    </section>
+
+    <!-- SCENE 4: finale + recap -->
+    <section class="scene" data-scene="4">
+      <div class="result-banner" id="resultBanner">
+        <span class="tag">Végeredmény</span>
+        <span class="value" id="finalValue">"Jello, World!"</span>
+      </div>
+      <div class="recap-grid">
+        <div class="recap-card"><div class="num">13</div><div class="lbl">karakter a sztringben</div></div>
+        <div class="recap-card"><div class="num">1</div><div class="lbl">egyezés — a nagy "H" a Hello elején</div></div>
+        <div class="recap-card"><div class="num">új</div><div class="lbl">sztring jön létre, az eredeti nem változik</div></div>
+        <div class="recap-card"><div class="num">O(n)</div><div class="lbl">a metódus végigmegy a teljes szövegen</div></div>
+      </div>
+    </section>
+
+    <div class="controls" id="controls" style="display:none;">
+      <button class="ctrl primary" id="nextBtn">Tovább ▶</button>
+      <button class="ctrl" id="replayBtn">⟲ Show újra</button>
+    </div>
+  </div>
+
+  <p class="note">
+    A <b>replace(old, new)</b> karakterenként (illetve karaktersorozatonként) végigvizsgálja a sztringet, minden egyes
+    <b>old</b> előfordulást lecserél <b>new</b>-ra, majd egy teljesen <b>új</b> sztringet ad vissza — az eredeti változó
+    tartalma változatlan marad, mert a Python sztringjei <b>immutable</b>ek.
+  </p>
+</div>
+
+<script>
+(function () {
+  const source = "Hello, World!";
+  const target = "Jello, World!";
+  const N = source.length;
+
+  const scenes = Array.from(document.querySelectorAll('.scene'));
+  const railItems = Array.from(document.querySelectorAll('.rail i'));
+  const sceneLabel = document.getElementById('sceneLabel');
+  const startBtn = document.getElementById('startBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const replayBtn = document.getElementById('replayBtn');
+  const controls = document.getElementById('controls');
+  const confettiLayer = document.getElementById('confetti');
+
+  const sceneNames = ['Bevezető', 'Pásztázás', 'Találatok', 'Csere', 'Összegzés'];
+
+  let current = 0;
+  let timers = [];
+  let autoAdvance = null;
+
+  function clearTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  function setRail(idx, state) {
+    const el = railItems[idx];
+    if (!el) return;
+    el.classList.remove('done', 'active');
+    if (state) el.classList.add(state);
+  }
+
+  function goScene(idx) {
+    clearTimers();
+    current = idx;
+    scenes.forEach(s => s.classList.toggle('show', Number(s.dataset.scene) === idx));
+    sceneLabel.innerHTML = 'Jelenet ' + (idx + 1) + ' / 5 — <b>' + sceneNames[idx] + '</b>';
+    railItems.forEach((_, i) => setRail(i, i < idx ? 'done' : (i === idx ? 'active' : '')));
+
+    controls.style.display = idx === 0 ? 'none' : 'flex';
+    nextBtn.style.display = idx === 4 ? 'none' : 'inline-block';
+    replayBtn.textContent = idx === 4 ? '⟲ Show újra' : '⏭ Kihagyás';
+
+    if (idx === 1) runScan();
+    if (idx === 2) runMatch();
+    if (idx === 3) runSwap();
+    if (idx === 4) runFinale();
+  }
+
+  function buildStage(el) {
+    el.innerHTML = '';
+    for (let i = 0; i < N; i++) {
+      const span = document.createElement('span');
+      span.className = 'ch';
+      span.textContent = source[i] === ' ' ? ' ' : source[i];
+      span.id = el.id + '-ch-' + i;
+      el.appendChild(span);
+    }
+  }
+
+  // Scene 1: scanning sweep, highlighting each char briefly
+  function runScan() {
+    const stage = document.getElementById('stageScan');
+    const caption = document.getElementById('captionScan');
+    buildStage(stage);
+    caption.innerHTML = 'Pythonnak végig kell néznie a teljes sztringet, karakterről karakterre...';
+    let delay = 400;
+    for (let i = 0; i < N; i++) {
+      const idx = i;
+      timers.push(setTimeout(() => {
+        document.querySelectorAll('#stageScan .ch').forEach(c => c.classList.remove('scanning'));
+        const el = document.getElementById('stageScan-ch-' + idx);
+        if (el) el.classList.add('scanning');
+        caption.innerHTML = 'Vizsgáljuk a(z) <strong>' + (idx + 1) + '.</strong> karaktert: <span class="hl">"' + (source[idx] === ' ' ? '␣' : source[idx]) + '"</span>';
+      }, delay));
+      delay += 140;
+    }
+    timers.push(setTimeout(() => {
+      caption.innerHTML = 'Pásztázás kész. Most nézzük, hol voltak <strong>valódi találatok</strong>.';
+    }, delay + 200));
+    autoAdvance = setTimeout(() => goScene(2), delay + 1400);
+  }
+
+  // Scene 2: scanning again but marking hits vs misses with counters
+  function runMatch() {
+    const stage = document.getElementById('stageMatch');
+    const caption = document.getElementById('captionMatch');
+    const scanCount = document.getElementById('scanCount');
+    const hitCount = document.getElementById('hitCount');
+    buildStage(stage);
+    scanCount.textContent = '0';
+    hitCount.textContent = '0';
+    let hits = 0;
+    let delay = 300;
+    for (let i = 0; i < N; i++) {
+      const idx = i;
+      timers.push(setTimeout(() => {
+        scanCount.textContent = String(idx + 1);
+        const el = document.getElementById('stageMatch-ch-' + idx);
+        if (!el) return;
+        if (source[idx] === 'H') {
+          el.classList.add('hit');
+          hits++;
+          hitCount.textContent = String(hits);
+          caption.innerHTML = 'Találat! A(z) <strong>' + (idx + 1) + '.</strong> pozíción <span class="hl">"H"</span> áll — ezt ki fogjuk cserélni.';
+        } else {
+          el.classList.add('miss');
+          caption.innerHTML = '"' + (source[idx] === ' ' ? '␣' : source[idx]) + '" nem egyezik — <strong>nincs csere</strong> itt.';
+        }
+      }, delay));
+      delay += 150;
+    }
+    timers.push(setTimeout(() => {
+      caption.innerHTML = 'Összesen <strong>' + hits + '</strong> találat volt. Irány a csere!';
+    }, delay + 200));
+    autoAdvance = setTimeout(() => goScene(3), delay + 1500);
+  }
+
+  // Scene 3: swap animation with sparks
+  function runSwap() {
+    const stage = document.getElementById('stageSwap');
+    const caption = document.getElementById('captionSwap');
+    buildStage(stage);
+    // pre-mark hits as already found (subtle), then swap with flourish
+    for (let i = 0; i < N; i++) {
+      if (source[i] === 'H') {
+        document.getElementById('stageSwap-ch-' + i).classList.add('hit');
+      }
+    }
+    caption.innerHTML = 'Minden <strong>"H"</strong> karaktert lecserélünk <strong>"J"</strong>-re...';
+
+    let delay = 600;
+    for (let i = 0; i < N; i++) {
+      if (source[i] !== 'H') continue;
+      const idx = i;
+      timers.push(setTimeout(() => {
+        const el = document.getElementById('stageSwap-ch-' + idx);
+        if (!el) return;
+        spawnSpark(el, stage);
+        el.textContent = 'J';
+        el.classList.remove('hit');
+        el.classList.add('swapped');
+        caption.innerHTML = 'Pozíció <strong>' + (idx + 1) + '</strong>: <span class="hl">"H" → "J"</span> ✨';
+      }, delay));
+      delay += 700;
+    }
+    timers.push(setTimeout(() => {
+      document.querySelectorAll('#stageSwap .ch').forEach(c => c.classList.add('settle'));
+      caption.innerHTML = 'Kész! Az új sztring: <strong>"' + target + '"</strong>';
+    }, delay + 300));
+    autoAdvance = setTimeout(() => goScene(4), delay + 1600);
+  }
+
+  function spawnSpark(el, container) {
+    const rect = el.getBoundingClientRect();
+    const crect = container.getBoundingClientRect();
+    const spark = document.createElement('span');
+    spark.className = 'spark';
+    spark.textContent = '✨';
+    spark.style.left = (rect.left - crect.left + rect.width / 2) + 'px';
+    spark.style.top = (rect.top - crect.top + rect.height / 2) + 'px';
+    container.style.position = 'relative';
+    container.appendChild(spark);
+    setTimeout(() => spark.remove(), 950);
+  }
+
+  function runFinale() {
+    const banner = document.getElementById('resultBanner');
+    banner.classList.remove('show');
+    void banner.offsetWidth;
+    timers.push(setTimeout(() => banner.classList.add('show'), 150));
+    launchConfetti();
+  }
+
+  function launchConfetti() {
+    confettiLayer.innerHTML = '';
+    const colors = ['#58e3a0', '#ffd479', '#ff8a5c', '#8fd3ff'];
+    for (let i = 0; i < 46; i++) {
+      const c = document.createElement('span');
+      c.className = 'confetto';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+      c.style.animationDelay = (Math.random() * 0.4) + 's';
+      c.style.opacity = String(0.7 + Math.random() * 0.3);
+      confettiLayer.appendChild(c);
+      timers.push(setTimeout(() => c.remove(), 3500));
+    }
+  }
+
+  function skipOrReplay() {
+    if (current >= 4) {
+      goScene(0);
+    } else {
+      clearTimers();
+      if (autoAdvance) clearTimeout(autoAdvance);
+      goScene(Math.min(current + 1, 4));
+    }
+  }
+
+  startBtn.addEventListener('click', () => goScene(1));
+  nextBtn.addEventListener('click', () => {
+    clearTimers();
+    goScene(Math.min(current + 1, 4));
+  });
+  replayBtn.addEventListener('click', skipOrReplay);
+
+  goScene(0);
+})();
+</script>
+
+</body></html>
